@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "de.kfzdiagnose.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "de.kfzdiagnose.app"
