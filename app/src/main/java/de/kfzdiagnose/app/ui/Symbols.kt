@@ -37,11 +37,11 @@ fun DrawScope.drawSymbol(
     val c = Offset(tl.x + w / 2, tl.y + h / 2)
     val sw = 2.dp.toPx()
     fun line(a: Offset, b: Offset, width: Float = sw) = drawLine(color, a, b, width, StrokeCap.Round)
-    fun poly(vararg p: Offset) { for (i in 0 until p.size - 1) line(p[i], p[i + 1]) }
+    fun poly(p: List<Offset>) { for (i in 0 until p.size - 1) line(p[i], p[i + 1]) }
     fun onTopOrBottom(p: Offset) = abs(p.y - tl.y) < 2f || abs(p.y - br.y) < 2f
     /** Zuleitung vom Anschluss zum Zielpunkt: zuerst senkrecht (oben/unten) bzw. waagerecht (links/rechts). */
     fun lead(pin: Offset, target: Offset) =
-        if (onTopOrBottom(pin)) poly(pin, Offset(pin.x, target.y), target) else poly(pin, Offset(target.x, pin.y), target)
+        if (onTopOrBottom(pin)) poly(listOf(pin, Offset(pin.x, target.y), target)) else poly(listOf(pin, Offset(target.x, pin.y), target))
     /** Zuleitung bis zur Kreislinie. */
     fun leadToCircle(pin: Offset, center: Offset, r: Float) {
         if (onTopOrBottom(pin)) {
@@ -49,13 +49,13 @@ fun DrawScope.drawSymbol(
             if (abs(dx) < r * 0.9f) {
                 val y = center.y + (if (pin.y < center.y) -1 else 1) * sqrt(r * r - dx * dx)
                 line(pin, Offset(pin.x, y))
-            } else poly(pin, Offset(pin.x, center.y), Offset(center.x + (if (dx < 0) -r else r), center.y))
+            } else poly(listOf(pin, Offset(pin.x, center.y), Offset(center.x + (if (dx < 0) -r else r), center.y)))
         } else {
             val dy = pin.y - center.y
             if (abs(dy) < r * 0.9f) {
                 val x = center.x + (if (pin.x < center.x) -1 else 1) * sqrt(r * r - dy * dy)
                 line(pin, Offset(x, pin.y))
-            } else poly(pin, Offset(center.x, pin.y), Offset(center.x, center.y + (if (dy < 0) -r else r)))
+            } else poly(listOf(pin, Offset(center.x, pin.y), Offset(center.x, center.y + (if (dy < 0) -r else r))))
         }
     }
     fun text(s: String, at: Offset, size: Int, col: Color = color) {
@@ -84,7 +84,7 @@ fun DrawScope.drawSymbol(
             val contactTop = Offset(p30.x, c.y - h * 0.18f)
             line(p30, contactTop)
             line(contactTop, Offset(p30.x + 7.dp.toPx(), c.y - h * 0.02f)) // offener Kontakt
-            poly(Offset(p30.x, c.y + h * 0.02f), Offset(p30.x, m.y), Offset(m.x - r, m.y))
+            poly(listOf(Offset(p30.x, c.y + h * 0.02f), Offset(p30.x, m.y), Offset(m.x - r, m.y)))
             drawCircle(color, r, m, style = Stroke(sw))
             text("M", m, 13)
             // Magnetschalter-Wicklung an 50
@@ -94,8 +94,8 @@ fun DrawScope.drawSymbol(
             drawLine(color, Offset(p50.x - 5.dp.toPx(), c.y - h * 0.02f), Offset(p30.x + 8.dp.toPx(), c.y - h * 0.08f),
                 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
             // Rückleitung über das Gehäuse (31)
-            poly(coilBottom, Offset(p50.x, rail), Offset(p31.x, rail))
-            poly(Offset(m.x, m.y + r), Offset(m.x, rail), Offset(p31.x, rail), p31)
+            poly(listOf(coilBottom, Offset(p50.x, rail), Offset(p31.x, rail)))
+            poly(listOf(Offset(m.x, m.y + r), Offset(m.x, rail), Offset(p31.x, rail), p31))
         }
         SymbolKind.GENERATOR -> {
             val r = min(w, h) * 0.30f
@@ -123,13 +123,13 @@ fun DrawScope.drawSymbol(
             line(Offset(tl.x + w * 0.47f, top), Offset(tl.x + w * 0.47f, p1.y), 1.5.dp.toPx())
             line(Offset(tl.x + w * 0.51f, top), Offset(tl.x + w * 0.51f, p1.y), 1.5.dp.toPx())
             // Sekundär: oben zu Kl. 4, unten an Kl. 1 (Sparschaltung)
-            poly(Offset(sx, top), Offset(tl.x + w * 0.84f, top), Offset(tl.x + w * 0.84f, p4.y), p4)
-            poly(Offset(sx, p1.y), Offset(sx, p1.y + h * 0.08f), Offset(px, p1.y + h * 0.08f), Offset(px, p1.y))
+            poly(listOf(Offset(sx, top), Offset(tl.x + w * 0.84f, top), Offset(tl.x + w * 0.84f, p4.y), p4))
+            poly(listOf(Offset(sx, p1.y), Offset(sx, p1.y + h * 0.08f), Offset(px, p1.y + h * 0.08f), Offset(px, p1.y)))
         }
         SymbolKind.SPARK_PLUG -> {
             val pin = pins[0]; val gnd = pins[1]
             val gap = 4.dp.toPx()
-            poly(pin, Offset(c.x, pin.y), Offset(c.x, c.y - gap))
+            poly(listOf(pin, Offset(c.x, pin.y), Offset(c.x, c.y - gap)))
             line(Offset(c.x - 6.dp.toPx(), c.y - gap), Offset(c.x + 6.dp.toPx(), c.y - gap), 3.dp.toPx())
             line(Offset(c.x - 6.dp.toPx(), c.y + gap), Offset(c.x + 6.dp.toPx(), c.y + gap), 3.dp.toPx())
             line(Offset(c.x, c.y + gap), gnd)
