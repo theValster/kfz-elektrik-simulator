@@ -1,9 +1,12 @@
 # Baut bei jedem Push: Tests der Logik, Android-APK und Windows-Installer (.exe).
 # Die fertigen Dateien liegen danach im Actions-Lauf unter "Artifacts".
+# Ein Tag wie v0.1.0 erzeugt zusätzlich ein GitHub-Release mit .exe und APK zum Download.
 name: Build
 
 on:
   push:
+    branches: ['**']
+    tags: ['v*']
   workflow_dispatch:
 
 jobs:
@@ -42,3 +45,20 @@ jobs:
         with:
           name: windows-exe
           path: desktop/build/compose/binaries/main/exe/*.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [core-tests, android-apk, windows-exe]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/windows-exe/*.exe
+            dist/android-apk/*.apk
+          generate_release_notes: true
