@@ -39,7 +39,8 @@ compose.desktop {
             // .exe = Installer für Windows, .msi alternativ; auf Linux/macOS: ./gradlew :desktop:run
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "KFZ-Elektrik-Simulator"
-            packageVersion = "1.0.0"
+            // Versionsnummer aus version.txt (gleich wie das Release)
+            packageVersion = rootProject.file("version.txt").readText().trim()
             description = "Multimeter-Simulator für Starter, Generator und Zündanlage"
             vendor = "KFZ-Elektrik Diagnose"
             windows {
