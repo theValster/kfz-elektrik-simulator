@@ -59,11 +59,16 @@ object ChargingCircuit : VirtualCircuit {
     )
 
     override val shapes = listOf(
-        Shape.Box(Pt(0.03f, 0.62f), Pt(0.33f, 0.85f), "Batterie", "12 V"),
-        Shape.Box(Pt(0.58f, 0.12f), Pt(0.95f, 0.40f), "Generator", "G 3~ + Regler"),
-        Shape.Box(Pt(0.56f, 0.50f), Pt(0.97f, 0.86f), "Motorblock"),
-        Shape.Box(Pt(0.26f, 0.20f), Pt(0.46f, 0.28f), "Ladekontrolle"),
-        Shape.Box(Pt(0.26f, 0.38f), Pt(0.46f, 0.47f), "Verbraucher"),
+        Shape.Symbol(SymbolKind.BATTERY, Pt(0.03f, 0.62f), Pt(0.33f, 0.85f), "G1", "Batterie 12 V",
+            listOf(Pt(0.10f, 0.62f), Pt(0.26f, 0.62f))),
+        // Pins Generator: B+, D+, Gehäuse (31)
+        Shape.Symbol(SymbolKind.GENERATOR, Pt(0.58f, 0.12f), Pt(0.95f, 0.40f), "G2", "Generator",
+            listOf(Pt(0.66f, 0.12f), Pt(0.58f, 0.30f), Pt(0.76f, 0.40f))),
+        Shape.Box(Pt(0.56f, 0.50f), Pt(0.97f, 0.86f), "Motorblock", "Masse 31"),
+        Shape.Symbol(SymbolKind.LAMP, Pt(0.26f, 0.18f), Pt(0.46f, 0.30f), "H1", "Ladekontrolle",
+            listOf(Pt(0.26f, 0.24f), Pt(0.46f, 0.24f))),
+        Shape.Symbol(SymbolKind.RESISTOR, Pt(0.26f, 0.37f), Pt(0.46f, 0.48f), "E1", "Verbraucher",
+            listOf(Pt(0.26f, 0.425f), Pt(0.46f, 0.425f))),
         Shape.Wire(listOf(Pt(0.10f, 0.62f), Pt(0.10f, 0.05f), Pt(0.66f, 0.05f), Pt(0.66f, 0.12f)), PLUS),
         Shape.Wire(listOf(Pt(0.10f, 0.24f), Pt(0.26f, 0.24f)), PLUS),
         Shape.Wire(listOf(Pt(0.46f, 0.24f), Pt(0.52f, 0.24f), Pt(0.52f, 0.30f), Pt(0.58f, 0.30f)), CONTROL),
@@ -117,6 +122,7 @@ object ChargingCircuit : VirtualCircuit {
     override val scenarios = listOf(OK, OVERCHARGE, NO_CHARGE, DIODE, BELT, BAD_CABLE, BAD_GROUND)
 
     override fun steps(engine: EngineType): List<TestStep> = ChargingTest.steps()
+    override fun flow(engine: EngineType) = de.kfzdiagnose.core.procedure.TestFlows.charging
 
     override fun engineStarts(scenario: Scenario, crankMs: Long) = crankMs >= 600
 

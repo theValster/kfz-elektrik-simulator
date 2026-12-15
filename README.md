@@ -14,9 +14,18 @@ Kein echtes Messgerät, kein Bluetooth, kein Auto nötig.
 - **Freies Messen**: Fehlerbild selbst einstellen, beliebig messen, Aufzeichnung als CSV teilen.
 - **Geführte Prüfung**: Schritt für Schritt mit Aufbau-Check, Aufzeichnung, Bewertung gegen Sollwerte, Protokoll als CSV.
   Optional mit verstecktem Zufallsfehler.
-- **Fehlersuche**: Zufälliger Fehler plus Kundenbeschwerde, du misst und gibst eine Diagnose ab.
+- **Fehlersuche**: Zufälliger Fehler plus Kundenbeschwerde, du misst und gibst über „Diagnose abgeben“ auf einer eigenen Seite deine Diagnose ab.
+
+Layout: für Tablet und PC im Querformat, alles auf einem Bildschirm.
 
 Design: System, Hell oder Dunkel (Dark Mode), umschaltbar auf dem Startbildschirm.
+
+## Schaltzeichen und Prüfablaufplan
+- Die Schaltbilder nutzen Schaltzeichen nach DIN EN 60617 (Batterie, Starter mit Magnetschalter, Generator,
+  Zündspule, Zündkerze, Leuchte, Verbraucher, Schalter) und Klemmenbezeichnungen nach DIN 72552 (30, 31, 15, 50, 1, 4, B+, D+).
+  Die Seite „Schaltzeichen“ erklärt alle Zeichen und Klemmen.
+- Die geführte Prüfung folgt einem Prüfablaufplan mit Entscheidungen „i. O.?“: ja → nächster Schritt, nein → Diagnose.
+  Die Seite „Prüfablaufplan“ zeigt den Plan als Grafik mit dem bisher gegangenen Weg.
 
 ## Bedienung
 - Werkzeug wählen (rote Spitze, schwarze Spitze, Stromzange), dann im Schaltbild auf einen Messpunkt bzw. orangen Zangenpunkt tippen.

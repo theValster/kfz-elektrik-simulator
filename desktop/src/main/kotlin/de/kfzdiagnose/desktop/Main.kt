@@ -16,7 +16,7 @@ fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = "KFZ-Elektrik Simulator",
-        state = rememberWindowState(width = 520.dp, height = 960.dp),
+        state = rememberWindowState(width = 1400.dp, height = 880.dp),
     ) {
         AppRoot(vm) { name, content -> saveCsv(window, name, content) }
     }

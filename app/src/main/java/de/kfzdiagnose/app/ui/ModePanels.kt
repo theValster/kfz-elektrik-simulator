@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -16,27 +17,32 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.kfzdiagnose.app.UiState
 import de.kfzdiagnose.core.circuit.Scenario
+import de.kfzdiagnose.core.procedure.QuestionNode
+import de.kfzdiagnose.core.procedure.ResultNode
 import de.kfzdiagnose.core.procedure.StepMode
 import de.kfzdiagnose.core.procedure.StepResult
 
 @Composable
-private fun PanelCard(content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+private fun PanelCard(modifier: Modifier, content: @Composable () -> Unit) {
+    Card(modifier.fillMaxWidth()) {
+        // Scrollen nur als Notlösung bei sehr kleinen Fenstern
+        Column(
+            Modifier.padding(12.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) { content() }
     }
 }
+
+@Composable
+private fun Hint(text: String) =
+    Text(text, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /** Freies Messen: Fehlerbild frei wählbar, Aufzeichnung als CSV. */
 @Composable
@@ -45,22 +51,23 @@ fun FreePanel(
     onScenario: (Scenario) -> Unit,
     onToggleRecord: () -> Unit,
     onExport: () -> Unit,
-) = PanelCard {
-    Text("Fehlerbild einstellen", style = MaterialTheme.typography.titleMedium)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    modifier: Modifier = Modifier,
+) = PanelCard(modifier) {
+    Text("Fehlerbild", style = MaterialTheme.typography.titleSmall)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         s.circuit.scenarios.forEach { sc ->
-            FilterChip(selected = sc == s.scenario, onClick = { onScenario(sc) }, label = { Text(sc.title) })
+            FilterChip(selected = sc == s.scenario, onClick = { onScenario(sc) }, label = { Text(sc.title, fontSize = 12.sp) })
         }
     }
-    Text("Symptom: ${s.scenario.symptom}", fontSize = 13.sp)
+    Hint("Symptom: ${s.scenario.symptom}")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = onToggleRecord) { Text(if (s.freeRecording) "■ Aufzeichnung stoppen" else "● Aufzeichnen") }
-        OutlinedButton(onClick = onExport, enabled = s.freeRecord.isNotEmpty() && !s.freeRecording) { Text("CSV teilen") }
+        Button(onClick = onToggleRecord) { Text(if (s.freeRecording) "■ Stopp" else "● Aufzeichnen", fontSize = 13.sp) }
+        OutlinedButton(onClick = onExport, enabled = s.freeRecord.isNotEmpty() && !s.freeRecording) { Text("CSV", fontSize = 13.sp) }
+        if (s.freeRecord.isNotEmpty()) Hint("${s.freeRecord.size} Werte")
     }
-    if (s.freeRecord.isNotEmpty()) Text("${s.freeRecord.size} Messwerte aufgezeichnet", fontSize = 12.sp)
 }
 
-/** Geführte Prüfung: Schritt für Schritt mit Aufbau-Check, Aufzeichnung und Bewertung. */
+/** Geführte Prüfung entlang des Prüfablaufplans. */
 @Composable
 fun GuidedPanel(
     s: UiState,
@@ -68,52 +75,76 @@ fun GuidedPanel(
     onFinish: () -> Unit,
     onRepeat: () -> Unit,
     onNext: () -> Unit,
+    onAnswer: (Boolean) -> Unit,
     onExport: () -> Unit,
     onRestart: () -> Unit,
-) = PanelCard {
+    onShowFlow: () -> Unit,
+    modifier: Modifier = Modifier,
+) = PanelCard(modifier) {
     val g = s.guided
-    if (g.finished) {
-        Text("Prüfung abgeschlossen", style = MaterialTheme.typography.titleMedium)
-        g.results.forEach { ResultRow(it) }
-        if (s.randomFault) {
-            Text("Versteckter Fehler war: ${s.scenario.title}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text(s.scenario.explanation, fontSize = 13.sp)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onExport) { Text("Protokoll als CSV") }
-            Button(onClick = onRestart) { Text("Neue Prüfung") }
-        }
-        return@PanelCard
-    }
-    val step = g.step ?: return@PanelCard
-    Text("Schritt ${g.index + 1} von ${g.steps.size}: ${step.title}", style = MaterialTheme.typography.titleMedium)
-    if (s.randomFault) Text("Ein zufälliger Fehler ist versteckt. Findest du ihn?", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(step.instruction, fontSize = 14.sp)
-    Text("Messgerät: ${step.meterSetting}", fontSize = 13.sp)
-    Text("Soll: ${step.limitText}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val problems = step.setupProblems(s.circuit, s.setup, s.vehicle)
-    if (problems.isEmpty()) Text("✓ Aufbau stimmt", color = AppColors.Ok, fontWeight = FontWeight.Bold)
-    else problems.forEach { Text("• $it", color = AppColors.Warn, fontSize = 13.sp) }
-
-    val result = g.current
-    when {
-        result != null -> {
-            ResultBox(result)
+    val flow = g.flow ?: return@PanelCard
+    when (val node = g.node) {
+        is ResultNode -> {
+            Text(if (node.ok) "✓ ${node.title}" else "Diagnose: ${node.title}",
+                style = MaterialTheme.typography.titleMedium,
+                color = if (node.ok) AppColors.Ok else AppColors.Fail)
+            Text(node.action, fontSize = 13.sp)
+            if (s.randomFault) {
+                val right = (node.ok && s.scenario.id == "ok") || (!node.ok && s.scenario.id != "ok")
+                Hint("Eingebauter Fehler war: ${s.scenario.title}" + if (right) "" else " (Ablauf prüfen!)")
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onRepeat) { Text("Wiederholen") }
-                Button(onClick = onNext) { Text(if (g.index + 1 == g.steps.size) "Abschließen" else "Weiter") }
+                OutlinedButton(onClick = onShowFlow) { Text("Ablaufplan", fontSize = 13.sp) }
+                OutlinedButton(onClick = onExport) { Text("Protokoll CSV", fontSize = 13.sp) }
+                Button(onClick = onRestart) { Text("Neue Prüfung", fontSize = 13.sp) }
             }
         }
-        g.recording -> {
-            Text(
-                if (step.mode == StepMode.CRANKING) "● Messung läuft (${g.samples.size} Werte). Jetzt START gedrückt halten, " +
-                    "danach loslassen und beenden."
-                else "● Messung läuft (${g.samples.size} Werte). Ca. 3 Sekunden ruhig messen.",
-                color = AppColors.Fail, fontSize = 13.sp,
-            )
-            Button(onClick = onFinish, enabled = g.samples.size >= 5) { Text("Messung beenden und bewerten") }
+        is QuestionNode -> {
+            Header(g.position, flow.main.size, "Frage", onShowFlow)
+            Text(node.question, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Hint(node.hint)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onAnswer(true) }) { Text("Ja") }
+                Button(onClick = { onAnswer(false) }) { Text("Nein") }
+            }
         }
-        else -> Button(onClick = onStart) { Text("Messung starten") }
+        else -> {
+            val step = g.step ?: return@PanelCard
+            Header(g.position, flow.main.size, step.title, onShowFlow)
+            Text(step.instruction, fontSize = 13.sp)
+            Hint("Messgerät: ${step.meterSetting}   ·   Soll: ${step.limitText}")
+            val problems = step.setupProblems(s.circuit, s.setup, s.vehicle)
+            if (problems.isEmpty()) Text("✓ Aufbau stimmt", color = AppColors.Ok, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            else Text(problems.joinToString("\n") { "• $it" }, color = AppColors.Warn, fontSize = 12.sp)
+            val result = g.current
+            when {
+                result != null -> {
+                    ResultBox(result)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onRepeat) { Text("Wiederholen", fontSize = 13.sp) }
+                        Button(onClick = onNext) { Text("Weiter im Ablauf", fontSize = 13.sp) }
+                    }
+                }
+                g.recording -> {
+                    Text(
+                        if (step.mode == StepMode.CRANKING) "● Messung läuft (${g.samples.size} Werte). Jetzt START halten, dann loslassen."
+                        else "● Messung läuft (${g.samples.size} Werte). Ca. 3 Sekunden ruhig messen.",
+                        color = AppColors.Fail, fontSize = 12.sp,
+                    )
+                    Button(onClick = onFinish, enabled = g.samples.size >= 5) { Text("Beenden und bewerten", fontSize = 13.sp) }
+                }
+                else -> Button(onClick = onStart) { Text("Messung starten", fontSize = 13.sp) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(pos: Int, total: Int, title: String, onShowFlow: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("Schritt $pos/$total: $title", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Text("Ablaufplan ›", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickableNoRipple(onShowFlow).padding(2.dp))
     }
 }
 
@@ -122,44 +153,21 @@ private fun ResultBox(r: StepResult) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(AppColors.of(r.rating).copy(alpha = 0.12f))
-            .padding(10.dp),
+            .clip(RoundedCornerShape(8.dp))
+            .background(AppColors.of(r.rating).copy(alpha = 0.14f))
+            .padding(8.dp),
     ) {
-        Text(r.rating.label, color = AppColors.of(r.rating), fontWeight = FontWeight.Bold)
-        Text(r.message, fontSize = 13.sp)
-        r.detail?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Text(r.rating.label, color = AppColors.of(r.rating), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text(r.message, fontSize = 12.sp)
+        r.detail?.let { Hint(it) }
     }
 }
 
+/** Fehlersuche: Kundenbeschwerde, messen, dann über den Button zur Abgabe-Seite. */
 @Composable
-private fun ResultRow(r: StepResult) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(r.step.title, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Text(r.rating.label, fontSize = 13.sp, color = AppColors.of(r.rating), fontWeight = FontWeight.Bold)
-    }
-}
-
-/** Fehlersuche: ein zufälliger Fehler ist versteckt, du misst und gibst eine Diagnose ab. */
-@Composable
-fun QuizPanel(s: UiState, onDiagnose: (Scenario) -> Unit, onNewCase: () -> Unit) = PanelCard {
-    var choosing by remember(s.scenario) { mutableStateOf(false) }
-    Text("Kundenbeschwerde", style = MaterialTheme.typography.titleMedium)
+fun QuizPanel(s: UiState, onOpenDiagnosis: () -> Unit, modifier: Modifier = Modifier) = PanelCard(modifier) {
+    Text("Kundenbeschwerde", style = MaterialTheme.typography.titleSmall)
     Text("„${s.scenario.symptom}“", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-    val d = s.diagnosis
-    if (d == null) {
-        Text("Miss so lange, bis du weißt, was kaputt ist. Dann gib deine Diagnose ab.", fontSize = 13.sp)
-        if (!choosing) Button(onClick = { choosing = true }) { Text("Diagnose abgeben") }
-        else s.circuit.scenarios.forEach { sc ->
-            OutlinedButton(onClick = { onDiagnose(sc) }, modifier = Modifier.fillMaxWidth()) { Text(sc.title) }
-        }
-    } else {
-        val right = d.id == s.scenario.id
-        Text(
-            if (right) "Richtig! ${s.scenario.title}" else "Leider daneben. Es war: ${s.scenario.title}",
-            color = if (right) AppColors.Ok else AppColors.Fail, fontWeight = FontWeight.Bold,
-        )
-        Text(s.scenario.explanation, fontSize = 13.sp)
-        Button(onClick = onNewCase) { Text("Neuer Fall") }
-    }
+    Hint("Miss so lange, bis du weißt, was kaputt ist. Dann gib deine Diagnose ab.")
+    Button(onClick = onOpenDiagnosis) { Text("Diagnose abgeben ›") }
 }

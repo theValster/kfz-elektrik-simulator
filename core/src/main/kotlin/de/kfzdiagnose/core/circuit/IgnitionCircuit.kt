@@ -57,16 +57,22 @@ object IgnitionCircuit : VirtualCircuit {
     override val clamps = listOf(ClampSpot(C_15, "Leitung 15 zur Zündspule", Pt(0.37f, 0.16f)))
 
     override val shapes = listOf(
-        Shape.Box(Pt(0.03f, 0.62f), Pt(0.33f, 0.85f), "Batterie", "12 V"),
-        Shape.Box(Pt(0.02f, 0.08f), Pt(0.24f, 0.24f), "Zündschloss", "+ Sicherung"),
-        Shape.Box(Pt(0.50f, 0.08f), Pt(0.75f, 0.33f), "Zündspule"),
-        Shape.Box(Pt(0.26f, 0.36f), Pt(0.44f, 0.48f), "Zündmodul"),
-        Shape.Box(Pt(0.82f, 0.14f), Pt(0.94f, 0.46f), "Kerze"),
-        Shape.Box(Pt(0.56f, 0.48f), Pt(0.97f, 0.86f), "Motorblock"),
+        Shape.Symbol(SymbolKind.BATTERY, Pt(0.03f, 0.62f), Pt(0.33f, 0.85f), "G1", "Batterie 12 V",
+            listOf(Pt(0.10f, 0.62f), Pt(0.26f, 0.62f))),
+        Shape.Symbol(SymbolKind.SWITCH, Pt(0.02f, 0.08f), Pt(0.24f, 0.24f), "S1", "Zündschloss + Sicherung",
+            listOf(Pt(0.10f, 0.24f), Pt(0.24f, 0.16f))),
+        // Pins Zündspule: 15, 1, 4
+        Shape.Symbol(SymbolKind.IGNITION_COIL, Pt(0.50f, 0.06f), Pt(0.75f, 0.33f), "T1", "Zündspule",
+            listOf(Pt(0.50f, 0.14f), Pt(0.50f, 0.28f), Pt(0.75f, 0.21f))),
+        Shape.Box(Pt(0.26f, 0.36f), Pt(0.44f, 0.48f), "A1 Zündmodul"),
+        // Pins Zündkerze: Mittelelektrode (oben), Masse (unten)
+        Shape.Symbol(SymbolKind.SPARK_PLUG, Pt(0.80f, 0.12f), Pt(0.96f, 0.46f), "", "Zündkerze",
+            listOf(Pt(0.80f, 0.21f), Pt(0.88f, 0.46f))),
+        Shape.Box(Pt(0.56f, 0.48f), Pt(0.97f, 0.86f), "Motorblock", "Masse 31"),
         Shape.Wire(listOf(Pt(0.10f, 0.62f), Pt(0.10f, 0.24f)), PLUS),
         Shape.Wire(listOf(Pt(0.24f, 0.16f), Pt(0.40f, 0.16f), Pt(0.40f, 0.14f), Pt(0.50f, 0.14f)), PLUS),
         Shape.Wire(listOf(Pt(0.50f, 0.28f), Pt(0.35f, 0.28f), Pt(0.35f, 0.36f)), CONTROL),
-        Shape.Wire(listOf(Pt(0.75f, 0.21f), Pt(0.88f, 0.21f)), HIGH_VOLTAGE),
+        Shape.Wire(listOf(Pt(0.75f, 0.21f), Pt(0.80f, 0.21f)), HIGH_VOLTAGE),
         Shape.Wire(listOf(Pt(0.35f, 0.48f), Pt(0.35f, 0.58f), Pt(0.56f, 0.58f)), GROUND),
         Shape.Wire(listOf(Pt(0.26f, 0.62f), Pt(0.26f, 0.55f), Pt(0.30f, 0.55f), Pt(0.30f, 0.76f), Pt(0.56f, 0.76f)), GROUND),
         Shape.Wire(listOf(Pt(0.88f, 0.46f), Pt(0.88f, 0.48f)), GROUND),
@@ -106,6 +112,7 @@ object IgnitionCircuit : VirtualCircuit {
     override val scenarios = listOf(OK, BAD_SUPPLY, PRIMARY_OPEN, SECONDARY_OPEN, SHORTED_TURNS, BAD_MODULE_GROUND)
 
     override fun steps(engine: EngineType): List<TestStep> = IgnitionTest.steps()
+    override fun flow(engine: EngineType) = de.kfzdiagnose.core.procedure.TestFlows.ignition
 
     private fun sparkOk(p: IgnitionParams) = p.primaryOhm.isFinite() && p.secondaryOhm.isFinite()
 

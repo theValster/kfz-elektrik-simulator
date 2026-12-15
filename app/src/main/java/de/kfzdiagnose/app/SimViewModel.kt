@@ -14,6 +14,12 @@ import de.kfzdiagnose.core.meter.MeterValue
 import de.kfzdiagnose.core.model.Quantity
 import de.kfzdiagnose.core.model.Reading
 import de.kfzdiagnose.core.procedure.EngineType
+import de.kfzdiagnose.core.procedure.FlowNode
+import de.kfzdiagnose.core.procedure.QuestionNode
+import de.kfzdiagnose.core.procedure.Rating
+import de.kfzdiagnose.core.procedure.ResultNode
+import de.kfzdiagnose.core.procedure.StepNode
+import de.kfzdiagnose.core.procedure.TestFlow
 import de.kfzdiagnose.core.procedure.StepEvaluator
 import de.kfzdiagnose.core.procedure.StepResult
 import de.kfzdiagnose.core.procedure.TestStep
@@ -32,21 +38,32 @@ enum class AppMode(val label: String) {
 enum class Tool(val label: String) { RED("Rote Spitze"), BLACK("Schwarze Spitze"), CLAMP("Stromzange") }
 enum class MinMax(val label: String) { OFF(""), MAX("MAX"), MIN("MIN") }
 enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Hell"), DARK("Dunkel") }
+/** Unterseiten der Werkstatt. */
+enum class Page { MAIN, DIAGNOSIS, FLOWCHART, SYMBOLS }
+
+/** Ein durchlaufener Knoten im Prüfablauf und wie er ausging. */
+data class FlowVisit(val nodeId: String, val outcome: String, val rating: Rating? = null)
 
 data class GuidedState(
-    val steps: List<TestStep> = emptyList(),
-    val index: Int = 0,
+    val flow: TestFlow? = null,
+    val steps: Map<String, TestStep> = emptyMap(),
+    val nodeId: String = "",
+    val visits: List<FlowVisit> = emptyList(),
     val recording: Boolean = false,
     val samples: List<Reading> = emptyList(),
     val current: StepResult? = null,
     val results: List<StepResult> = emptyList(),
-    val finished: Boolean = false,
 ) {
-    val step: TestStep? get() = steps.getOrNull(index)
+    val node: FlowNode? get() = flow?.takeIf { nodeId.isNotEmpty() }?.node(nodeId)
+    val step: TestStep? get() = (node as? StepNode)?.let { steps[it.stepId] }
+    val finished: Boolean get() = node is ResultNode
+    /** Nummer des aktuellen Knotens im Hauptpfad (1-basiert). */
+    val position: Int get() = (flow?.main?.indexOfFirst { it.id == nodeId } ?: -1) + 1
 }
 
 data class UiState(
     val mode: AppMode = AppMode.HOME,
+    val page: Page = Page.MAIN,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val circuit: VirtualCircuit = StarterCircuit,
     val engine: EngineType = EngineType.PETROL,
@@ -137,10 +154,17 @@ class SimViewModel(autoTick: Boolean = true) : ViewModel() {
         _ui.value = UiState(
             mode = mode, theme = s.theme, circuit = circuit, engine = s.engine, scenario = scenario,
             scenarioHidden = randomFault, randomFault = randomFault, vehicle = sim.state,
-            guided = GuidedState(steps = circuit.steps(s.engine)),
+            guided = newGuided(circuit, s.engine),
         )
         tick(now())
     }
+
+    private fun newGuided(c: VirtualCircuit, e: EngineType): GuidedState {
+        val flow = c.flow(e)
+        return GuidedState(flow = flow, steps = c.steps(e).associateBy { it.id }, nodeId = flow.first.id)
+    }
+
+    fun openPage(p: Page) = _ui.update { it.copy(page = p) }
 
     fun selectScenario(s: Scenario) {
         sim.scenario = s
@@ -219,13 +243,33 @@ class SimViewModel(autoTick: Boolean = true) : ViewModel() {
 
     fun repeatStep() = _ui.update { it.copy(guided = it.guided.copy(current = null, samples = emptyList())) }
 
+    /** Nach einem bewerteten Schritt dem Ablaufplan folgen. */
     fun nextStep() = _ui.update {
         val g = it.guided
-        val results = g.results + listOfNotNull(g.current)
-        if (g.index + 1 >= g.steps.size) {
-            it.copy(guided = g.copy(results = results, current = null, finished = true), scenarioHidden = false)
-        }
-        else it.copy(guided = g.copy(index = g.index + 1, results = results, current = null, samples = emptyList()))
+        val flow = g.flow ?: return@update it
+        val node = g.node as? StepNode ?: return@update it
+        val result = g.current ?: return@update it
+        val next = flow.next(node, result) ?: return@update it.copy(guided = g.copy(current = null))
+        val outcome = if (result.rating == Rating.OK || result.rating == Rating.WARNING) "ja" else
+            node.targets.firstOrNull { t -> t.second == next.id }?.first ?: "nein"
+        it.copy(
+            guided = g.copy(
+                nodeId = next.id, current = null, samples = emptyList(),
+                results = g.results + result, visits = g.visits + FlowVisit(node.id, outcome, result.rating),
+            ),
+            scenarioHidden = if (next is ResultNode) false else it.scenarioHidden,
+        )
+    }
+
+    fun answerQuestion(yes: Boolean) = _ui.update {
+        val g = it.guided
+        val flow = g.flow ?: return@update it
+        val node = g.node as? QuestionNode ?: return@update it
+        val next = flow.next(node, yes)
+        it.copy(
+            guided = g.copy(nodeId = next.id, visits = g.visits + FlowVisit(node.id, if (yes) "ja" else "nein")),
+            scenarioHidden = if (next is ResultNode) false else it.scenarioHidden,
+        )
     }
 
     fun revealScenario() = _ui.update { it.copy(scenarioHidden = false) }

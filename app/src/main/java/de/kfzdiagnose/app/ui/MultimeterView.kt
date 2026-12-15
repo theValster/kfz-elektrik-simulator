@@ -60,9 +60,9 @@ fun MultimeterView(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(AppColors.MeterBody)
-            .padding(14.dp),
+            .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // LCD
@@ -97,28 +97,24 @@ fun MultimeterView(
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.End,
                     style = TextStyle(
-                        color = AppColors.LcdText, fontSize = 52.sp,
+                        color = AppColors.LcdText, fontSize = 34.sp,
                         fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
                     ),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     shown?.displayUnit ?: "",
-                    modifier = Modifier.padding(bottom = 10.dp).width(36.dp),
-                    style = TextStyle(color = AppColors.LcdText, fontSize = 20.sp, fontWeight = FontWeight.Bold),
+                    modifier = Modifier.padding(bottom = 6.dp).width(32.dp),
+                    style = TextStyle(color = AppColors.LcdText, fontSize = 15.sp, fontWeight = FontWeight.Bold),
                 )
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MeterButton("MIN/MAX", onMinMax)
             MeterButton("HOLD", onHold)
         }
         Dial(mode, onDial)
-        Text(
-            "Drehschalter antippen zum Umschalten",
-            style = TextStyle(fontSize = 11.sp, color = AppColors.MeterDark),
-        )
     }
 }
 
@@ -127,22 +123,23 @@ private fun MeterButton(label: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         colors = ButtonDefaults.buttonColors(containerColor = AppColors.MeterDark, contentColor = Color.White),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-    ) { Text(label, fontSize = 12.sp) }
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+        modifier = Modifier.height(30.dp),
+    ) { Text(label, fontSize = 11.sp) }
 }
 
 @Composable
 private fun Dial(mode: DialMode, onDial: (DialMode) -> Unit) {
     val tm = rememberTextMeasurer()
     val modes = DialMode.entries
-    Box(Modifier.fillMaxWidth().height(170.dp)) {
+    Box(Modifier.fillMaxWidth().height(118.dp)) {
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(170.dp)
+                .height(118.dp)
                 .pointerInput(Unit) {
                     detectTapGestures { tap ->
-                        val c = Offset(size.width / 2f, size.height * 0.62f)
+                        val c = Offset(size.width / 2f, size.height * 0.64f)
                         val d = tap - c
                         val deg = atan2(d.x.toDouble(), -d.y.toDouble()) * 180 / PI
                         val i = dialAngles.indices.minBy { kotlin.math.abs(dialAngles[it] - deg) }
@@ -150,8 +147,8 @@ private fun Dial(mode: DialMode, onDial: (DialMode) -> Unit) {
                     }
                 },
         ) {
-            val c = Offset(size.width / 2f, size.height * 0.62f)
-            val r = 48.dp.toPx()
+            val c = Offset(size.width / 2f, size.height * 0.64f)
+            val r = 30.dp.toPx()
             fun at(deg: Double, radius: Float) = c + Offset(
                 (sin(deg * PI / 180) * radius).toFloat(), (-cos(deg * PI / 180) * radius).toFloat(),
             )
@@ -160,20 +157,20 @@ private fun Dial(mode: DialMode, onDial: (DialMode) -> Unit) {
                 val layout = tm.measure(
                     m.label,
                     TextStyle(
-                        fontSize = if (selected) 15.sp else 13.sp,
+                        fontSize = if (selected) 13.sp else 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (selected) AppColors.Plus else AppColors.MeterDark,
                     ),
                 )
-                val p = at(dialAngles[i], r + 34.dp.toPx())
+                val p = at(dialAngles[i], r + 24.dp.toPx())
                 drawText(layout, topLeft = p - Offset(layout.size.width / 2f, layout.size.height / 2f))
-                drawCircle(AppColors.MeterDark, 2.5.dp.toPx(), at(dialAngles[i], r + 12.dp.toPx()))
+                drawCircle(AppColors.MeterDark, 2.dp.toPx(), at(dialAngles[i], r + 8.dp.toPx()))
             }
             drawCircle(Color(0xFF37474F), r, c)
             drawCircle(Color(0xFF546E7A), r * 0.78f, c)
             drawCircle(Color.Black, r, c, style = Stroke(2.dp.toPx()))
             val angle = dialAngles[modes.indexOf(mode)]
-            drawLine(Color.White, at(angle, r * 0.2f), at(angle, r * 0.95f), 7.dp.toPx(), StrokeCap.Round)
+            drawLine(Color.White, at(angle, r * 0.2f), at(angle, r * 0.95f), 5.dp.toPx(), StrokeCap.Round)
         }
     }
 }

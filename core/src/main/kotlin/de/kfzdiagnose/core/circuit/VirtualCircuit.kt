@@ -20,11 +20,38 @@ data class ClampSpot(val id: String, val label: String, val pos: Pt)
 
 enum class WireKind { PLUS, GROUND, CONTROL, HIGH_VOLTAGE }
 
+/** Genormte Schaltzeichen (angelehnt an DIN EN 60617) für die Bauteile im Schaltbild. */
+enum class SymbolKind(val label: String, val note: String) {
+    BATTERY("Batterie", "Langer Strich = Pluspol, kurzer dicker Strich = Minuspol"),
+    STARTER("Starter mit Magnetschalter", "Motor M mit Einrückrelais, Klemmen 30 und 50"),
+    GENERATOR("Drehstromgenerator", "G mit 3~, Gleichrichter und Regler eingebaut"),
+    IGNITION_COIL("Zündspule", "Primär- und Sekundärwicklung auf gemeinsamem Eisenkern"),
+    SPARK_PLUG("Zündkerze", "Funkenstrecke zwischen Mittel- und Masseelektrode"),
+    LAMP("Kontrollleuchte", "Kreis mit Kreuz"),
+    RESISTOR("Verbraucher / Widerstand", "Rechteck"),
+    SWITCH("Schalter", "Schließer, offen gezeichnet"),
+}
+
 /** Zeichenelemente für das Schaltbild. */
 sealed interface Shape {
     data class Wire(val points: List<Pt>, val kind: WireKind) : Shape
+    /** Bauteil ohne eigenes Schaltzeichen (z. B. Steuergerät, Motorblock). */
     data class Box(val topLeft: Pt, val bottomRight: Pt, val label: String, val sublabel: String = "") : Shape
+    /** Masse (Klemme 31). */
     data class Ground(val pos: Pt) : Shape
+    /**
+     * Bauteil mit Schaltzeichen in einem gestrichelten Betriebsmittel-Rahmen.
+     * [pins] sind die Anschlusspunkte, an denen die Leitungen enden, in der Reihenfolge,
+     * die das jeweilige Zeichen erwartet (siehe Kommentar an der Stelle der Verwendung).
+     */
+    data class Symbol(
+        val kind: SymbolKind,
+        val topLeft: Pt,
+        val bottomRight: Pt,
+        val code: String,
+        val label: String,
+        val pins: List<Pt>,
+    ) : Shape
 }
 
 enum class KeyPosition(val label: String) {
@@ -86,6 +113,8 @@ interface VirtualCircuit {
     val batteryPoints: Set<String>
 
     fun steps(engine: EngineType): List<TestStep>
+    /** Prüfablaufplan mit Verzweigungen für die geführte Prüfung. */
+    fun flow(engine: EngineType): de.kfzdiagnose.core.procedure.TestFlow
     fun solve(scenario: Scenario, state: VehicleState): CircuitSolution
     /** Widerstand im stromlosen Kreis, null = keine Verbindung (OL). */
     fun resistance(scenario: Scenario, a: String, b: String): Double?

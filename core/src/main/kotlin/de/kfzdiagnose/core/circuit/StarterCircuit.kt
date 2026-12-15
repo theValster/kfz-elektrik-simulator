@@ -72,10 +72,16 @@ object StarterCircuit : VirtualCircuit {
     )
 
     override val shapes = listOf(
-        Shape.Box(Pt(0.03f, 0.62f), Pt(0.33f, 0.85f), "Batterie", "12 V"),
-        Shape.Box(Pt(0.60f, 0.24f), Pt(0.95f, 0.42f), "Starter", "M"),
-        Shape.Box(Pt(0.56f, 0.50f), Pt(0.97f, 0.86f), "Motorblock"),
-        Shape.Box(Pt(0.24f, 0.00f), Pt(0.40f, 0.07f), "Zündschloss"),
+        // Pins Batterie: Plus, Minus
+        Shape.Symbol(SymbolKind.BATTERY, Pt(0.03f, 0.62f), Pt(0.33f, 0.85f), "G1", "Batterie 12 V",
+            listOf(Pt(0.10f, 0.62f), Pt(0.26f, 0.62f))),
+        // Pins Starter: 30, 50, Gehäuse (31)
+        Shape.Symbol(SymbolKind.STARTER, Pt(0.60f, 0.24f), Pt(0.95f, 0.42f), "M1", "Starter",
+            listOf(Pt(0.68f, 0.24f), Pt(0.86f, 0.24f), Pt(0.78f, 0.42f))),
+        Shape.Box(Pt(0.56f, 0.50f), Pt(0.97f, 0.86f), "Motorblock", "Masse 31"),
+        // Pins Schalter: Eingang, Ausgang
+        Shape.Symbol(SymbolKind.SWITCH, Pt(0.24f, 0.00f), Pt(0.40f, 0.07f), "S1", "Zündschloss",
+            listOf(Pt(0.24f, 0.035f), Pt(0.40f, 0.035f))),
         Shape.Wire(listOf(Pt(0.10f, 0.62f), Pt(0.10f, 0.50f)), PLUS),
         Shape.Wire(listOf(Pt(0.10f, 0.50f), Pt(0.10f, 0.14f), Pt(0.68f, 0.14f), Pt(0.68f, 0.24f)), PLUS),
         Shape.Wire(listOf(Pt(0.10f, 0.14f), Pt(0.16f, 0.14f), Pt(0.16f, 0.035f), Pt(0.24f, 0.035f)), PLUS),
@@ -124,6 +130,7 @@ object StarterCircuit : VirtualCircuit {
     override val scenarios = listOf(OK, WEAK_BATTERY, BAD_GROUND, BAD_PLUS, HEAVY_STARTER, BAD_50)
 
     override fun steps(engine: EngineType): List<TestStep> = StarterTest.steps(engine)
+    override fun flow(engine: EngineType) = de.kfzdiagnose.core.procedure.TestFlows.starter
 
     /** In dieser Übung ist die Einspritzung abgeklemmt: der Motor dreht nur durch. */
     override fun engineStarts(scenario: Scenario, crankMs: Long) = false

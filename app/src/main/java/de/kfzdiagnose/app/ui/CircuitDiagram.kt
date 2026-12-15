@@ -3,7 +3,6 @@ package de.kfzdiagnose.app.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -47,8 +46,7 @@ fun CircuitDiagram(
     val dc = LocalDrawColors.current
     Canvas(
         modifier
-            .fillMaxWidth()
-            .aspectRatio(circuit.aspect)
+            .aspectRatio(circuit.aspect, matchHeightConstraintsFirst = true)
             .pointerInput(circuit) {
                 detectTapGestures { tap ->
                     val w = size.width.toFloat(); val h = size.height.toFloat()
@@ -85,7 +83,21 @@ fun CircuitDiagram(
         circuit.shapes.forEach { s ->
             when (s) {
                 is Shape.Box -> drawBox(tm, dc, s.topLeft.px(), s.bottomRight.px(), s.label, s.sublabel)
-                is Shape.Ground -> drawGround(s.pos.px(), dc.groundWire)
+                is Shape.Ground -> {
+                    drawGround(s.pos.px(), dc.groundWire)
+                    drawLabel(tm, "31", s.pos.px() + Offset(20.dp.toPx(), 4.dp.toPx()), dc.boxSubText, 10)
+                }
+                is Shape.Symbol -> {
+                    val tl = s.topLeft.px(); val br = s.bottomRight.px()
+                    drawRoundRect(
+                        dc.boxStroke, tl, Size(br.x - tl.x, br.y - tl.y), CornerRadius(6.dp.toPx()),
+                        style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))),
+                    )
+                    drawSymbol(tm, s.kind, tl, br, s.pins.map { it.px() }, dc.boxText, AppColors.HighVoltage)
+                    val caption = listOf(s.code, s.label).filter { it.isNotBlank() }.joinToString(" ")
+                    val l = tm.measure(caption, TextStyle(color = dc.boxSubText, fontSize = 9.sp, fontWeight = FontWeight.Medium))
+                    drawText(l, topLeft = Offset(tl.x + 4.dp.toPx(), br.y - l.size.height - 2.dp.toPx()))
+                }
                 is Shape.Wire -> {}
             }
         }
@@ -157,3 +169,6 @@ private fun DrawScope.drawLabel(tm: TextMeasurer, text: String, center: Offset, 
     val layout = tm.measure(text, TextStyle(color = color, fontSize = sizeSp.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium))
     drawText(layout, topLeft = center - Offset(layout.size.width / 2f, layout.size.height / 2f))
 }
+
+/** Massezeichen, auch für die Legende. */
+fun DrawScope.drawGroundSymbol(p: Offset, c: Color) = drawGround(p, c)

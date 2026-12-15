@@ -2,7 +2,6 @@ package de.kfzdiagnose.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -33,7 +32,7 @@ fun LiveChart(
     val tm = rememberTextMeasurer()
     val dc = LocalDrawColors.current
     val pts = readings.filter { it.quantity == quantity && !it.overload && !it.error && !it.value.isNaN() }
-    Canvas(modifier.fillMaxWidth().height(170.dp)) {
+    Canvas(modifier.fillMaxWidth()) {
         val left = 52.dp.toPx(); val bottom = size.height - 18.dp.toPx(); val top = 8.dp.toPx()
         val right = size.width - 8.dp.toPx()
         drawRect(dc.canvas)
